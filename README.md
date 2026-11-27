@@ -83,7 +83,7 @@ exiftool -a -G1 -gps:all -xmp:all export\*.jpg
 
 ## Building from source
 
-Requirements: [Rust](https://rustup.rs/) (stable) and [NASM](https://www.nasm.us/) on `PATH`. Without NASM the build still succeeds, but JPEG encoding is about twice as slow.
+Requirements: Rust via [rustup](https://rustup.rs/) (the version in `rust-toolchain.toml` is installed automatically) and [NASM](https://www.nasm.us/) on `PATH`. Without NASM the build still succeeds, but JPEG encoding is about twice as slow.
 
 ```
 git clone https://github.com/necotan/web-image-optimizer-rs.git
@@ -98,6 +98,21 @@ To commit changes, enable the Git hooks once after cloning. `pre-commit` runs `c
 ```
 git config core.hooksPath .githooks
 ```
+
+## Tech Stack
+
+- **Language**: [Rust](https://www.rust-lang.org/) (2024 edition, toolchain pinned in `rust-toolchain.toml`)
+- **GUI**: [egui](https://github.com/emilk/egui) / eframe (glow backend, settings persisted) / egui_extras (tables)
+- **JPEG Decoding**: [zune-jpeg](https://github.com/etemesi254/zune-image)
+- **Resizing**: [fast_image_resize](https://github.com/Cykooz/fast_image_resize) (Lanczos3)
+- **JPEG Encoding**: [mozjpeg](https://github.com/kornelski/mozjpeg-rust) (SIMD with NASM)
+- **Metadata**: [img-parts](https://github.com/paolobarbolini/img-parts) for EXIF / ICC segments, custom EXIF rebuild that keeps only allowed tags
+- **Parallelism**: [rayon](https://github.com/rayon-rs/rayon) (up to 4 threads to limit peak memory)
+- **File Dialog**: [rfd](https://github.com/PolyMeilex/rfd)
+- **i18n**: Custom implementation (Japanese / English, initial language from the OS via [sys-locale](https://github.com/1Password/sys-locale))
+- **Fonts**: Japanese font loaded from the OS (not bundled, to keep the exe small)
+- **Distribution**: Single exe with the CRT statically linked
+- **CI / Release**: GitHub Actions (Windows; fmt, clippy, test, draft release on `v*` tags)
 
 ## Project Structure
 

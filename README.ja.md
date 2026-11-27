@@ -83,7 +83,7 @@ exiftool -a -G1 -gps:all -xmp:all export\*.jpg
 
 ## ソースからのビルド
 
-[Rust](https://rustup.rs/)（stable）と、`PATH` の通った [NASM](https://www.nasm.us/) が必要です。NASM がなくてもビルドはできますが、JPEG の書き出しが約 2 倍遅くなります。
+[rustup](https://rustup.rs/) で入れた Rust（`rust-toolchain.toml` のバージョンが自動で入ります）と、`PATH` の通った [NASM](https://www.nasm.us/) が必要です。NASM がなくてもビルドはできますが、JPEG の書き出しが約 2 倍遅くなります。
 
 ```
 git clone https://github.com/necotan/web-image-optimizer-rs.git
@@ -98,6 +98,21 @@ cargo build --release -p wio-gui
 ```
 git config core.hooksPath .githooks
 ```
+
+## 技術スタック
+
+- **Language**: [Rust](https://www.rust-lang.org/)（2024 エディション、ツールチェーンは `rust-toolchain.toml` で固定）
+- **GUI**: [egui](https://github.com/emilk/egui) / eframe（glow バックエンド、設定を保存）/ egui_extras（表）
+- **JPEG Decoding**: [zune-jpeg](https://github.com/etemesi254/zune-image)
+- **Resizing**: [fast_image_resize](https://github.com/Cykooz/fast_image_resize)（Lanczos3）
+- **JPEG Encoding**: [mozjpeg](https://github.com/kornelski/mozjpeg-rust)（NASM による SIMD）
+- **Metadata**: [img-parts](https://github.com/paolobarbolini/img-parts) で EXIF / ICC を取り出し、残すタグだけで EXIF を組み直す自前実装
+- **Parallelism**: [rayon](https://github.com/rayon-rs/rayon)（メモリのピークを抑えるため最大 4 スレッド）
+- **File Dialog**: [rfd](https://github.com/PolyMeilex/rfd)
+- **i18n**: 自前実装（日本語 / 英語、初期言語は [sys-locale](https://github.com/1Password/sys-locale) で OS から判定）
+- **Fonts**: 日本語フォントは OS から読み込む（exe を小さく保つため同梱しない）
+- **Distribution**: CRT を静的リンクした単一の exe
+- **CI / Release**: GitHub Actions（Windows。fmt、clippy、test、`v*` タグでドラフトリリースを作成）
 
 ## プロジェクト構成
 
