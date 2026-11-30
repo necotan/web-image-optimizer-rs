@@ -1,0 +1,39 @@
+version: 2
+updates:
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Asia/Tokyo
+    # 公開直後の版は、乗っ取られたクレートが混ざっていても取り下げられる前のことがある。1週間たってから提案させる
+    # (セキュリティ更新にはこの待ちはかからない)
+    cooldown:
+      default-days: 7
+    groups:
+      # eframe と egui_extras は同じ egui の版にそろえないとビルドできないため、同じ PR に入れる
+      egui:
+        patterns:
+          - eframe
+          - egui*
+      # Cargo では 0.x の minor (例: 0.37 -> 0.38) は互換を崩す更新なので、まとめるのは patch だけにする。
+      # minor と major はクレートごとの PR にする
+      patch:
+        update-types:
+          - patch
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Asia/Tokyo
+    cooldown:
+      default-days: 7
+    # 変更はワークフローの uses: の行だけで CI がそのまま確かめるので、1つの PR にまとめる
+    groups:
+      actions:
+        patterns:
+          - "*"
