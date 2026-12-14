@@ -150,7 +150,7 @@ fn split(image: RgbImage) -> Vec<Tile<ColorImage>> {
                 let row = &image.pixels[start..start + w * 3];
                 let (pixels, _) = row.as_chunks::<3>();
                 for (x, &[r, g, b]) in pixels.iter().enumerate() {
-                    content.pixels[y * TILE + x] = Color32::from_rgb(r, g, b);
+                    content.pixels_mut()[y * TILE + x] = Color32::from_rgb(r, g, b);
                 }
             }
             tiles.push(Tile {
@@ -794,13 +794,13 @@ mod tests {
             pixels: pixels.clone(),
         });
         assert_eq!(tiles.len(), 2);
-        assert!(tiles.iter().all(|t| t.content.size == [TILE, TILE]));
+        assert!(tiles.iter().all(|t| t.content.resolution() == [TILE, TILE]));
         assert_eq!(tiles[1].pos, Vec2::new(TILE as f32, 0.0));
         assert_eq!(tiles[1].size, Vec2::new(3.0, 2.0));
         // 2 行目の最後の画素は右のタイルの (2, 1) に入る
         let last = &pixels[pixels.len() - 3..];
         assert_eq!(
-            tiles[1].content.pixels[TILE + 2],
+            tiles[1].content.pixels()[TILE + 2],
             Color32::from_rgb(last[0], last[1], last[2])
         );
     }
