@@ -123,6 +123,7 @@ The specs are the source of truth for what to build; read the relevant section b
 - Line 1: `<prefix>: <summary in English>`.
 - The body is optional. For a small change that line 1 fully describes, write line 1 only. Otherwise add a blank line and 1 to about 4 Japanese bullets; do not pad to reach 4.
 - Bullets name the concrete files, types, or functions changed and how. Do not explain causes or background unless the user asks.
+- End each bullet with a noun for the change, such as 追加, 変更, 更新, 削除, 移動 (e.g. `〜を追加`, `〜に変更`, `〜の場所を更新`). Do not end with a verb form (`〜した`, `〜する`, `〜を描く`) or a bare verb stem (`〜で振り分け`, `〜を切り替え`).
 
 ```
 fix: typo in GUI label text
@@ -132,6 +133,6 @@ fix: typo in GUI label text
 add: GPS stripping for EXIF
 
 - crates/core/src/metadata.rs に GPS IFD と 0x8825 ポインタの削除を追加
-- Orientation を 1 に書き換え、IFD1 を削除
+- Orientation の 1 への書き換えと IFD1 の削除を追加
 - GPS 入り EXIF の加工結果を確認するテストを追加
 ```
