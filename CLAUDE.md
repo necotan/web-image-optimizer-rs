@@ -29,7 +29,6 @@ The specs are the source of truth for what to build; read the relevant section b
 
 `nasm` must be on `PATH` for every build. Without it the build still succeeds, but `mozjpeg` loses SIMD (design §4.4).
 
-- `cargo build`: build
 - `cargo test --workspace`: tests
 - `cargo clippy --workspace --all-targets -- -D warnings`: lint
 - `sh scripts/check.sh`: checks clippy cannot do (`nasm` on `PATH`, no UI crate under `wio-core`, no `=` version pins, no Node.js files)
@@ -38,59 +37,45 @@ The specs are the source of truth for what to build; read the relevant section b
 - `cargo run --release -p wio-core --example convert -- "<folder>" high`: run the conversion without the GUI (development only)
 - `cargo build --release -p wio-gui`: distribution build
 
+The Stop hook in `.claude/settings.json` runs the fmt check, clippy, tests, and `scripts/check.sh` when Claude finishes with changes to `.rs`, `.toml`, `.lock`, or `.sh` files, and sends failures back. The git `pre-commit` hook runs all but the tests; CI runs all four.
+
 ## After every change
 
-- Run `cargo fmt --all`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`, and `sh scripts/check.sh`. All must pass before proposing a commit. The git `pre-commit` hook runs all but the tests; CI runs all four.
 - If behavior or a decision changed, update the spec in the same change. Record decisions and measurements in `docs/design.md` §11.
 
-## Layout
+## Repository notes
 
-- `crates/core/`: library `wio-core`. All conversion logic. `examples/convert.rs` is a development runner and is not distributed.
-- `crates/gui/`: package `wio-gui`, executable `wio-gui`. `src/i18n/` holds all user-facing text, in Japanese and English.
-- `crates/core/tests/`: integration tests. Test JPEGs are generated in code.
-- `docs/`: only the two specs are tracked; anything else there is git-ignored local notes.
-- `.github/workflows/`: CI and the draft release build (design §9.1).
+- File-level layout and what each module does: `docs/design.md` §1.
+- Integration tests in `crates/core/tests/` generate their test JPEGs in code.
 - `.githooks/`: `pre-commit` (fmt, clippy, `scripts/check.sh`) and `commit-msg` (line 1 format). Enable once per clone: `git config core.hooksPath .githooks`.
-- `.claude/`: Claude Code settings (denied git commands) and the Stop hook that runs fmt, clippy, tests, and `scripts/check.sh`. `settings.local.json` is personal and git-ignored.
-- `scripts/check.sh`: shell only; see Old version below.
-- File-level layout: `docs/design.md` §1.
+- `docs/`: only the two specs are tracked; anything else there is git-ignored local notes.
 
 ## Rules
 
-### Phases
-
-- Work one phase at a time (requirements §7). Do not start the next phase's features during a phase.
-
 ### Design and dependencies
 
-- MUST consult the user, with the reason, before implementing anything that differs from `docs/design.md`. Record the outcome in §11.
+- Before implementing anything that differs from `docs/design.md`, consult the user with the reason, and record the outcome in §11.
 - Ask first before adding a crate that is not in design §2 or replacing one that is.
-- Do not pin crate versions by hand (`scripts/check.sh` rejects `=` requirements). Add crates with `cargo add` to get the latest stable version, and check the API on docs.rs before using it.
+- Add crates with `cargo add` to get the latest stable version, and check the API on docs.rs before using it.
 
 ### Location data
 
-- Removing location data is the most important feature of this tool (requirements F-05). MUST add and run a test for every change that affects it.
-- When EXIF cannot be parsed, write the output without EXIF. NEVER let a parsing failure pass original metadata through (design §4.5).
+- Removing location data is the most important feature of this tool (requirements F-05). Add and run a test for every change that affects it.
+- When EXIF cannot be parsed, write the output without EXIF and report a warning. Losing EXIF is better than letting original metadata, and the location in it, pass through (design §4.5).
 
 ### core
 
-- `core` MUST NOT depend on any UI, including egui and printing to stdout. `scripts/check.sh` rejects UI crates in its dependency tree, and clippy rejects `println!`, `eprintln!`, and `dbg!`.
-- `core` MUST NOT hold user-facing text. Return typed errors and events.
-- Do not use `unwrap()` or `expect()` in `core`, except in test code (clippy, set in `crates/core/src/lib.rs`). Define error types with `thiserror`.
+- Keep user-facing text out of `core`. Return typed errors and events, so that the GUI decides what to show and in which language.
 
 ### i18n
 
-- NEVER hard-code user-facing text in the GUI. Add it to `Strings` in `crates/gui/src/i18n/`. `Strings` is a struct, so a field missing from `ja.rs` or `en.rs` is a compile error.
+- Put all user-facing GUI text in `Strings` in `crates/gui/src/i18n/`. No lint catches hard-coded text in the GUI.
 - Keep state as enums and typed errors, not display text, so that a language change applies to what is already on screen.
 
 ### Old version
 
 - It is a separate repository. To check its behavior, read [`resize.mjs`](https://github.com/necotan/web-image-optimizer/blob/main/resize.mjs).
-- To compare output size and processing time, clone it outside this repository and run it there. NEVER bring Node.js files into this repository (`scripts/check.sh` rejects them), so write scripts and hooks in shell.
-
-### Coding
-
-- Rust edition 2024. The Rust version is pinned in `rust-toolchain.toml`; to upgrade, change it there and fix new clippy warnings in the same change.
+- To compare output size and processing time, clone it outside this repository and run it there. Write scripts and hooks for this repository in shell, because `scripts/check.sh` rejects Node.js files.
 
 ### Comments
 
@@ -101,7 +86,7 @@ The specs are the source of truth for what to build; read the relevant section b
 
 ## Git workflow
 
-- Do not run `git checkout -b`, `commit`, `push`, PR creation, `merge`, or `pull`. The user runs them.
+- The user creates branches, commits, pushes, opens PRs, merges, and pulls; `.claude/settings.json` denies these commands. Claude proposes branch names and commit messages instead.
 - At the start of work, propose a branch name (`feature/xxx` or `fix/xxx`). Say no branch is needed only when the change touches nothing that ships: docs, README, CLAUDE.md, or code comments. Changes to UI text, CSS, config, or dependencies need a branch.
 - After code changes, run `git status` and `git diff` (plus `git diff --staged` if anything is staged), then propose a commit message based on the actual diff.
 
